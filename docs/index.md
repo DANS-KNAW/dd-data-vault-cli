@@ -13,6 +13,7 @@ data-vault -r <storageRoot> layer new
 data-vault -r <storageRoot> layer list-ids
 data-vault -r <storageRoot> layer status { <ID> | top }
 data-vault -r <storageRoot> layer archive <ID>
+data-vault -r <storageRoot> layer reopen <ID>
 data-vault -r <storageRoot> itemstore create-directory <path>
 data-vault -r <storageRoot> itemstore delete-directory <path>
 data-vault -r <storageRoot> itemstore delete-file <path>
@@ -25,6 +26,16 @@ data-vault -r <storageRoot> object-property get { --identifier | -i } <id> [ { -
 data-vault -r <storageRoot> object-property set { --identifier | -i } <id> { --version | -v } <version> <property-name> { <value> | --from-file <file> } [ --json ]
 data-vault -r <storageRoot> object-property set { --input-file | -f } <csv-file> [ --json ]
 data-vault -r <storageRoot> object-property delete { --identifier | -i } <id> { --version | -v } <version> <property-name>
+```
+
+While the service cannot reach the remote archive (a moratorium on network actions towards the archive, to avoid triggering its hammer
+protection), requests that need the archive are answered with `503 Service Unavailable` and a `Retry-After` header. By default the CLI then fails at
+once. With `-w`/`--wait-if-unavailable` it waits as long as the service asks and retries once; with a value, e.g. `-w 20m`, it waits at most that
+long and fails at once if the service asks for a longer wait:
+
+```bash
+data-vault -r <storageRoot> -w layer status <ID>
+data-vault -r <storageRoot> --wait-if-unavailable=20m layer reopen <ID>
 ```
 
 For more information on a subcommand use:

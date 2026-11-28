@@ -18,6 +18,7 @@ package nl.knaw.dans.datavaultcli;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import io.dropwizard.util.Duration;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,6 +49,7 @@ import nl.knaw.dans.datavaultcli.command.ItemstoreDeleteFile;
 import nl.knaw.dans.datavaultcli.command.LayerGetIds;
 import nl.knaw.dans.datavaultcli.command.LayerGetStatus;
 import nl.knaw.dans.datavaultcli.command.LayerNew;
+import nl.knaw.dans.datavaultcli.command.LayerReopen;
 import nl.knaw.dans.datavaultcli.command.ObjectProperty;
 import nl.knaw.dans.datavaultcli.command.ObjectPropertyDelete;
 import nl.knaw.dans.datavaultcli.command.ObjectPropertyGet;
@@ -66,11 +68,16 @@ import nl.knaw.dans.datavaultcli.config.ImportAreaConfig;
 import nl.knaw.dans.datavaultcli.config.StorageRootConfig;
 import nl.knaw.dans.lib.util.AbstractCommandLineApp;
 import nl.knaw.dans.lib.util.ClientProxyBuilder;
+import nl.knaw.dans.lib.util.ClientRetryStrategy;
 import nl.knaw.dans.lib.util.PicocliVersionProvider;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
+import picocli.CommandLine.ParameterException;
+import picocli.CommandLine.Spec;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -91,7 +98,9 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
         return "Data Vault CLI";
     }
 
-    private Map<String, ClientProxy> storageRootsEndPoints;
+    private Map<String, StorageRootConfig> storageRoots;
+
+    private final Map<String, ClientProxy> clientProxies = new HashMap<>();
 
     private Map<String, ImportAreaConfig> importAreaConfigs;
 
@@ -99,6 +108,33 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
             description = "The storage root to execute the command on.",
             required = true)
     private String storageRoot;
+
+    @Spec
+    private CommandSpec spec;
+
+    private boolean waitIfUnavailable;
+
+    private Duration maxWait;
+
+    @Option(names = { "-w", "--wait-if-unavailable" },
+            arity = "0..1",
+            paramLabel = "MAX-WAIT",
+            description = "If the service is temporarily unavailable (e.g., during a moratorium on network actions towards the remote archive), wait as long as "
+                + "the service asks and then retry once, instead of failing at once. Optionally, the maximum time to wait (e.g., 20m, 1h); if the service asks "
+                + "for a longer wait, fail at once.")
+    private void setWaitIfUnavailable(String value) {
+        waitIfUnavailable = true;
+        if (value == null || value.isBlank()) {
+            maxWait = null;
+            return;
+        }
+        try {
+            maxWait = Duration.parse(value);
+        }
+        catch (IllegalArgumentException e) {
+            throw new ParameterException(spec.commandLine(), "Invalid value for option '--wait-if-unavailable': '" + value + "' is not a duration (e.g., 20m, 1h)");
+        }
+    }
 
     @Override
     public DefaultApi getApi() {
@@ -115,17 +151,54 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
         return getClientProxy().getObjectVersionPropertiesApi();
     }
 
+    /*
+     * The client proxies are created on first use, i.e., after the command line has been parsed, because the retry strategy depends on the options.
+     */
     private ClientProxy getClientProxy() {
-        if (storageRootsEndPoints == null) {
+        if (storageRoots == null) {
             throw new IllegalStateException("getClientProxy() called before initialization.");
         }
-
-        var clientProxy = storageRootsEndPoints.get(this.storageRoot);
-        if (clientProxy == null) {
+        var config = storageRoots.get(this.storageRoot);
+        if (config == null) {
             System.err.println("No storage root found for " + this.storageRoot);
             throw new IllegalArgumentException("No storage root found for " + this.storageRoot);
         }
-        return clientProxy;
+        return clientProxies.computeIfAbsent(this.storageRoot, name -> createClientProxy(config));
+    }
+
+    ClientRetryStrategy createRetryStrategy(int maxIoRetries) {
+        if (!waitIfUnavailable) {
+            return ClientRetryStrategy.failFast(maxIoRetries);
+        }
+        return ClientRetryStrategy.waitIfUnavailable(maxIoRetries, maxWait == null ? null : maxWait.toJavaDuration(),
+            wait -> System.err.printf("Service temporarily unavailable; retrying in %d seconds, as requested by the service%n", wait.toSeconds()));
+    }
+
+    private ClientProxy createClientProxy(StorageRootConfig config) {
+        var service = config.getDataVaultService();
+        var retryStrategy = createRetryStrategy(service.getHttpClient().getRetries());
+        var defaultApi = new ClientProxyBuilder<ApiClient, DefaultApi>()
+            .apiClientCtor(ApiClient::new)
+            .basePath(service.getUrl())
+            .httpClient(service.getHttpClient())
+            .retryStrategy(retryStrategy)
+            .proxyCtor(DefaultApi::new)
+            .build();
+        var ocflApi = new ClientProxyBuilder<ApiClient, OcflApi>()
+            .apiClientCtor(ApiClient::new)
+            .basePath(service.getUrl())
+            .httpClient(service.getHttpClient())
+            .retryStrategy(retryStrategy)
+            .proxyCtor(OcflApi::new)
+            .build();
+        var objectVersionPropertiesApi = new ClientProxyBuilder<ApiClient, ObjectVersionPropertiesApi>()
+            .apiClientCtor(ApiClient::new)
+            .basePath(service.getUrl())
+            .httpClient(service.getHttpClient())
+            .retryStrategy(retryStrategy)
+            .proxyCtor(ObjectVersionPropertiesApi::new)
+            .build();
+        return new ClientProxy(defaultApi, ocflApi, objectVersionPropertiesApi);
     }
 
     @Getter
@@ -153,7 +226,7 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
     @Override
     public void configureCommandLine(CommandLine commandLine, DataVaultConfiguration config) {
         log.debug("Configuring command line");
-        fillStorageRootEndPoints(config.getStorageRoots());
+        storageRoots = config.getStorageRoots();
         fillImportAreaConfigs(config.getStorageRoots());
         objectMapper.registerModule(new JavaTimeModule());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
@@ -169,7 +242,8 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
                 .addSubcommand(new LayerNew(this))
                 .addSubcommand(new LayerGetIds(this))
                 .addSubcommand(new LayerGetStatus(this))
-                .addSubcommand(new LayerArchive(this)))
+                .addSubcommand(new LayerArchive(this))
+                .addSubcommand(new LayerReopen(this)))
             .addSubcommand(new CommandLine(new Itemstore(this))
                 .addSubcommand(new ItemstoreCreateDirectory(this))
                 .addSubcommand(new ItemstoreDeleteDirectory(this))
@@ -196,31 +270,6 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
                 .addSubcommand(new ObjectPropertyDelete(this)));
         // Arguments starting with '@' are taken literally, so that property values starting with '@' are not replaced by the contents of a file
         commandLine.setExpandAtFiles(false);
-    }
-
-    private void fillStorageRootEndPoints(Map<String, StorageRootConfig> storageRoots) {
-        storageRootsEndPoints = storageRoots.entrySet().stream()
-            .collect(Collectors.toMap(Map.Entry::getKey, e -> {
-                var defaultApi = new ClientProxyBuilder<ApiClient, DefaultApi>()
-                    .apiClientCtor(ApiClient::new)
-                    .basePath(e.getValue().getDataVaultService().getUrl())
-                    .httpClient(e.getValue().getDataVaultService().getHttpClient())
-                    .proxyCtor(DefaultApi::new)
-                    .build();
-                var ocflApi = new ClientProxyBuilder<ApiClient, OcflApi>()
-                    .apiClientCtor(ApiClient::new)
-                    .basePath(e.getValue().getDataVaultService().getUrl())
-                    .httpClient(e.getValue().getDataVaultService().getHttpClient())
-                    .proxyCtor(OcflApi::new)
-                    .build();
-                var objectVersionPropertiesApi = new ClientProxyBuilder<ApiClient, ObjectVersionPropertiesApi>()
-                    .apiClientCtor(ApiClient::new)
-                    .basePath(e.getValue().getDataVaultService().getUrl())
-                    .httpClient(e.getValue().getDataVaultService().getHttpClient())
-                    .proxyCtor(ObjectVersionPropertiesApi::new)
-                    .build();
-                return new ClientProxy(defaultApi, ocflApi, objectVersionPropertiesApi);
-            }));
     }
 
     private void fillImportAreaConfigs(Map<String, StorageRootConfig> storageRoots) {
