@@ -15,9 +15,7 @@
  */
 package nl.knaw.dans.datavaultcli.command;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import nl.knaw.dans.datavaultcli.Context;
 import nl.knaw.dans.datavaultcli.client.ApiException;
@@ -40,7 +38,7 @@ public class LayerGetStatus implements Callable<Integer> {
     @Override
     public Integer call() {
         try {
-            var mapper = new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_NULL);
+            var mapper = LayerJson.mapper();
             var api = context.getApi();
 
             var response = "top".equalsIgnoreCase(idOrTop)

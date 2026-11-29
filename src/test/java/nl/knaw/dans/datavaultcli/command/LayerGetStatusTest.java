@@ -31,6 +31,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -54,12 +55,15 @@ class LayerGetStatusTest {
             var body = switch (path) {
                 case "/layers/1" -> "{\"layerId\":1,\"status\":\"OPEN\",\"sizeInBytes\":null}";
                 case "/layers/3" -> "{\"layerId\":3,\"status\":\"CLOSED\",\"sizeInBytes\":0}";
+                case "/layers/4" -> "{\"layerId\":4,\"status\":\"ARCHIVED\",\"sizeInBytes\":null,\"latestJob\":{\"id\":\"6f1c7c2e-0d0b-4c55-9a43-7c1f1b0b8a11\","
+                    + "\"layerId\":4,\"type\":\"REOPEN\",\"status\":\"PENDING\",\"phase\":\"RECALLING\",\"created\":\"2026-11-28T10:00:00+01:00\","
+                    + "\"recallRequested\":\"2026-11-28T10:00:05+01:00\",\"notBefore\":\"2026-11-28T10:10:05+01:00\"}}";
                 case "/layers/top" -> "{\"layerId\":2,\"status\":\"ARCHIVED\",\"sizeInBytes\":42,\"message\":\"quote: \\\" and newline: \\n\"}";
                 default -> "not found";
             };
             var bytes = body.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
-            exchange.sendResponseHeaders(path.equals("/layers/1") || path.equals("/layers/3") || path.equals("/layers/top") ? 200 : 404, bytes.length);
+            exchange.sendResponseHeaders(path.equals("/layers/1") || path.equals("/layers/3") || path.equals("/layers/4") || path.equals("/layers/top") ? 200 : 404, bytes.length);
             exchange.getResponseBody().write(bytes);
             exchange.close();
         });
@@ -127,5 +131,17 @@ class LayerGetStatusTest {
         assertThat(new CommandLine(new LayerGetStatus(context)).execute("99")).isEqualTo(1);
         assertThat(errors.toString()).contains("Error:");
         assertThat(output.toString()).isEmpty();
+    }
+
+    @Test
+    void command_outputs_the_latest_job_with_dates_as_strings() throws Exception {
+        assertThat(new CommandLine(new LayerGetStatus(context)).execute("4")).isZero();
+
+        var job = mapper.readTree(output.toString()).get("latestJob");
+        assertThat(job.get("type").asText()).isEqualTo("REOPEN");
+        assertThat(job.get("phase").asText()).isEqualTo("RECALLING");
+        assertThat(OffsetDateTime.parse(job.get("notBefore").asText())).isAtSameInstantAs(OffsetDateTime.parse("2026-11-28T10:10:05+01:00"));
+        assertThat(job.has("finished")).isFalse();
+        assertThat(errors.toString()).isEmpty();
     }
 }
