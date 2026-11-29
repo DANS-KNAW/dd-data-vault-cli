@@ -14,6 +14,8 @@ data-vault -r <storageRoot> layer list-ids
 data-vault -r <storageRoot> layer status { <ID> | top }
 data-vault -r <storageRoot> layer archive <ID>
 data-vault -r <storageRoot> layer reopen <ID>
+data-vault -r <storageRoot> layer close <ID>
+data-vault -r <storageRoot> layer rearchive <ID>
 data-vault -r <storageRoot> itemstore create-directory <path>
 data-vault -r <storageRoot> itemstore delete-directory <path>
 data-vault -r <storageRoot> itemstore delete-file <path>
@@ -35,8 +37,16 @@ long and fails at once if the service asks for a longer wait:
 
 ```bash
 data-vault -r <storageRoot> -w layer status <ID>
-data-vault -r <storageRoot> --wait-if-unavailable=20m layer reopen <ID>
+data-vault -r <storageRoot> --wait-if-unavailable=20m layer list-ids
 ```
+
+The option must come before the subcommand. It only has an effect on commands that send a GET request, i.e., commands that read information, except
+`itemstore copy-file-out-of`. For other commands, such as `layer reopen`, it is ignored: they always fail at once, because the service may already have
+processed part of the request.
+
+A reopened layer must be closed and archived again explicitly: wait until `layer status <ID>` reports that it is `OPEN`, and when the changes have been
+made, use `layer close <ID>` and then `layer rearchive <ID>`, which overwrites the existing archive. (`layer archive` refuses to overwrite an archive.) Do not
+close the top layer: no new content can be written until a new top layer is created with `layer new`.
 
 For more information on a subcommand use:
 

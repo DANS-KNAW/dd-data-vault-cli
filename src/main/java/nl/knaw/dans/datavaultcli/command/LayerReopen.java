@@ -29,7 +29,7 @@ import java.util.concurrent.Callable;
          description = {
              "Request reopening of a CLOSED or ARCHIVED layer by id, and print the reopen job as JSON.",
              "Reopening is done asynchronously; an archived layer may first have to be recalled from tape, which can take hours. "
-                 + "Use 'layer status ID' to follow the job (latestJob). A reopened layer must be closed and archived again explicitly." })
+                 + "Use 'layer status ID' to follow the job (latestJob). A reopened layer must be closed ('layer close ID') and archived again ('layer rearchive ID') explicitly." })
 @RequiredArgsConstructor
 public class LayerReopen implements Callable<Integer> {
     private final Context context;

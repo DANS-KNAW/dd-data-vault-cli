@@ -39,6 +39,7 @@ import nl.knaw.dans.datavaultcli.command.ImportStart;
 import nl.knaw.dans.datavaultcli.command.ImportStatus;
 import nl.knaw.dans.datavaultcli.command.Layer;
 import nl.knaw.dans.datavaultcli.command.LayerArchive;
+import nl.knaw.dans.datavaultcli.command.LayerClose;
 import nl.knaw.dans.datavaultcli.command.Itemstore;
 import nl.knaw.dans.datavaultcli.command.ItemstoreCopyDirectoryInto;
 import nl.knaw.dans.datavaultcli.command.ItemstoreCopyFileInto;
@@ -49,6 +50,7 @@ import nl.knaw.dans.datavaultcli.command.ItemstoreDeleteFile;
 import nl.knaw.dans.datavaultcli.command.LayerGetIds;
 import nl.knaw.dans.datavaultcli.command.LayerGetStatus;
 import nl.knaw.dans.datavaultcli.command.LayerNew;
+import nl.knaw.dans.datavaultcli.command.LayerRearchive;
 import nl.knaw.dans.datavaultcli.command.LayerReopen;
 import nl.knaw.dans.datavaultcli.command.ObjectProperty;
 import nl.knaw.dans.datavaultcli.command.ObjectPropertyDelete;
@@ -119,9 +121,12 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
     @Option(names = { "-w", "--wait-if-unavailable" },
             arity = "0..1",
             paramLabel = "MAX-WAIT",
-            description = "If the service is temporarily unavailable (e.g., during a moratorium on network actions towards the remote archive), wait as long as "
-                + "the service asks and then retry once, instead of failing at once. Optionally, the maximum time to wait (e.g., 20m, 1h); if the service asks "
-                + "for a longer wait, fail at once.")
+            description =
+                "If the service is temporarily unavailable (e.g., during a moratorium on network actions towards the remote archive), wait as long as "
+                    + "the service asks and then retry once, instead of failing at once. Optionally, the maximum time to wait (e.g., 20m, 1h); if the service asks "
+                    + "for a longer wait, fail at once. Must come before the subcommand. Only has an effect on commands that send a GET request, i.e., commands that "
+                    + "read information (e.g., layer status), except itemstore copy-file-out-of. It is ignored for other commands (e.g., layer reopen), which "
+                    + "always fail at once.")
     private void setWaitIfUnavailable(String value) {
         waitIfUnavailable = true;
         if (value == null || value.isBlank()) {
@@ -132,7 +137,8 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
             maxWait = Duration.parse(value);
         }
         catch (IllegalArgumentException e) {
-            throw new ParameterException(spec.commandLine(), "Invalid value for option '--wait-if-unavailable': '" + value + "' is not a duration (e.g., 20m, 1h)");
+            throw new ParameterException(spec.commandLine(),
+                "Invalid value for option '--wait-if-unavailable': '" + value + "' is not a duration (e.g., 20m, 1h)");
         }
     }
 
@@ -243,7 +249,9 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
                 .addSubcommand(new LayerGetIds(this))
                 .addSubcommand(new LayerGetStatus(this))
                 .addSubcommand(new LayerArchive(this))
-                .addSubcommand(new LayerReopen(this)))
+                .addSubcommand(new LayerReopen(this))
+                .addSubcommand(new LayerClose(this))
+                .addSubcommand(new LayerRearchive(this)))
             .addSubcommand(new CommandLine(new Itemstore(this))
                 .addSubcommand(new ItemstoreCreateDirectory(this))
                 .addSubcommand(new ItemstoreDeleteDirectory(this))
