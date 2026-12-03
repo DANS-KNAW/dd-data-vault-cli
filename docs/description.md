@@ -21,10 +21,6 @@ Both commands output all job attributes by default. Use `--short` for objects co
 
 `data-vault -r ROOT ocfl is-object-blocked ID` prints the blocked status as a JSON boolean on standard output. `data-vault -r ROOT ocfl clear-object-block ID` clears the block and writes `Object is unblocked: ID` to standard error, with no standard output. Either command accepts `-` or an omitted ID to read one ID from standard input. Errors are written to standard error and return a nonzero exit status.
 
-This changes the clear command's former `false` standard output; scripts must use its exit status instead. The service now returns `204` without a body instead of `200` with JSON `false`, so API clients must be updated or regenerated and deployed with the compatible service.
-
-These commands require a service implementing the `2.1.2-SNAPSHOT` API contract; the snapshot API artifact must be available to build the CLI.
-
 ### Layers
 
 `data-vault -r ROOT layer list-ids` prints the ids of the layers as a JSON array, in ascending order. `--open`, `--closed` and `--archived` select layers in that state; they can be combined, and a layer is then listed if it is in any of the given states. The state is determined without contacting the remote archive. `--for-object ID` selects the layers that contain anything of the OCFL object `ID`; combined with state options, both conditions apply. For example, `layer list-ids --for-object ID --archived` lists the layers of the object that would still have to be recalled from tape.
@@ -37,9 +33,9 @@ Purging an object from the vault starts by reopening every layer that contains a
 
 1. blocks the object, so that no new versions of it are imported until the purge (with `--leave-unblocked`, it does not; the object must then be blocked with `ocfl block-object` before the purge);
 2. finds the layers that contain anything of the object, and requests reopening of each one that is not `OPEN`;
-3. prints the layers as a JSON array of layer statuses on standard output, each with its reopen job as `latestJob` if one was requested, and a summary on standard error.
+3. prints the layers as a JSON array of layer statuses on standard output, each with its reopen job as `latestJob` if one was requested, and a summary on standard error. If reopening was requested for any layer, the summary reminds you that each reopened layer needs disk space on the server, for the downloaded archive (`localTransferRoot`) and the unpacked layer (`stagingRoot`), until it is closed and rearchived.
 
-Reopening an archived layer can take hours, because the archive may have to be recalled from tape. Repeat the command to follow the progress: a repeated request returns the unfinished reopen job, so nothing is requested twice. When the summary reports that all layers are `OPEN`, the object can be purged. The object stays blocked until it is purged or the block is cleared with `ocfl clear-object-block` (e.g., when the purge is abandoned). The reopened layers must be closed and archived again afterwards (`layer close ID`, `layer rearchive ID`).
+Check the free disk space on the server before you start: `layer list-ids --for-object ID --archived` shows how many layers will have to be downloaded and unpacked. Reopening an archived layer can take hours, because the archive may have to be recalled from tape. Repeat the command to follow the progress: a repeated request returns the unfinished reopen job, so nothing is requested twice. When the summary reports that all layers are `OPEN`, the object can be purged. The object stays blocked until it is purged or the block is cleared with `ocfl clear-object-block` (e.g., when the purge is abandoned). The reopened layers must be closed and archived again afterwards (`layer close ID`, `layer rearchive ID`).
 
 ### Restaging failed imports
 

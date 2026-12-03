@@ -202,6 +202,7 @@ class LayerObjectCommandsTest {
         assertThat(errors.toString())
             .contains("Object is blocked: " + OBJECT_ID)
             .contains("3 layer(s): 1 OPEN, 2 with a reopen job")
+            .contains("Each reopened layer needs disk space on the server")
             .contains("Not all layers of the object are OPEN yet");
     }
 
@@ -214,7 +215,9 @@ class LayerObjectCommandsTest {
         assertThat(new CommandLine(new LayerReopen(context)).execute("--for-object", OBJECT_ID)).isZero();
 
         verify(api, never()).layersIdReopenPost(anyLong());
-        assertThat(errors.toString()).contains("All layers of the object are OPEN: the object can be purged.");
+        assertThat(errors.toString())
+            .contains("All layers of the object are OPEN: the object can be purged.")
+            .doesNotContain("disk space");
     }
 
     @Test

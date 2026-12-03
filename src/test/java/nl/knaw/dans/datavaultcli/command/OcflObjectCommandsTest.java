@@ -140,7 +140,14 @@ class OcflObjectCommandsTest {
     void block_object_failure_goes_to_stderr_and_returns_nonzero() throws Exception {
         doThrow(new ApiException(404, "Not Found")).when(api).ocflObjectsIdBlockedPut("missing");
         assertThat(new CommandLine(new OcflBlockObject(context)).execute("missing")).isEqualTo(1);
-        assertThat(errors.toString()).contains("Not Found").doesNotContain("Object is blocked");
+        assertThat(errors.toString()).isEqualTo("Error: Object not found: missing\n");
+    }
+
+    @Test
+    void clear_object_block_of_unknown_object_reports_not_found() throws Exception {
+        doThrow(new ApiException(404, "Not Found")).when(api).ocflObjectsIdBlockedDelete("missing");
+        assertThat(new CommandLine(new OcflClearObjectBlock(context)).execute("missing")).isEqualTo(1);
+        assertThat(errors.toString()).isEqualTo("Error: Object not found: missing\n");
     }
 
     @Test

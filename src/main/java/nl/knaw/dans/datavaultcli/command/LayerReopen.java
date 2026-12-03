@@ -132,6 +132,11 @@ public class LayerReopen implements Callable<Integer> {
         System.out.println(LayerJson.mapper().writerWithDefaultPrettyPrinter().writeValueAsString(layers));
         System.err.printf("Object %s is in %d layer(s): %d OPEN, %d with a reopen job%s.%n", objectId, layers.size(), open, requested,
             failed == 0 ? "" : ", " + failed + " for which reopening failed");
+        if (requested > 0) {
+            System.err.println(
+                "Each reopened layer needs disk space on the server, for the downloaded archive (localTransferRoot) and the unpacked layer "
+                    + "(stagingRoot), until it is closed and rearchived.");
+        }
         if (open == layers.size()) {
             System.err.println("All layers of the object are OPEN: the object can be purged.");
         }
