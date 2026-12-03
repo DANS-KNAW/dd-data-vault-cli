@@ -16,6 +16,7 @@
 package nl.knaw.dans.datavaultcli.command;
 
 import nl.knaw.dans.datavaultcli.Context;
+import nl.knaw.dans.datavaultcli.client.ApiException;
 import picocli.CommandLine.Parameters;
 
 import java.io.BufferedReader;
@@ -45,7 +46,15 @@ abstract class OcflObjectBlockCommand implements Callable<Integer> {
             if (objectId == null || objectId.isBlank()) {
                 throw new IllegalArgumentException("Object ID is required");
             }
-            execute(objectId);
+            try {
+                execute(objectId);
+            }
+            catch (ApiException e) {
+                if (e.getCode() == 404) {
+                    throw new IllegalArgumentException("Object not found: " + objectId);
+                }
+                throw e;
+            }
             return 0;
         }
         catch (Exception e) {

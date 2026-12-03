@@ -7,32 +7,84 @@ SYNOPSIS
 --------
 
 ```bash
+# Import
 data-vault -r <storageRoot> import start [ -s | --single-object ] <path>
 data-vault -r <storageRoot> import status { <id> | -a | --all }
+data-vault -r <storageRoot> import list [ --pending ] [ --running ] \
+    [ --success ] [ --failed ] [ { -l | --limit } <n> \
+    [ { -o | --offset } <n> ] ] [ --short ]
+data-vault -r <storageRoot> import find-by-batch <batch> [ --pending ] \
+    [ --running ] [ --success ] [ --failed ] [ { -l | --limit } <n> \
+    [ { -o | --offset } <n> ] ] [ --short ]
+data-vault -r <storageRoot> import restage-failed <selector>
+data-vault -r <storageRoot> import cleanup
+
+# Layers
 data-vault -r <storageRoot> layer new
-data-vault -r <storageRoot> layer list-ids
+data-vault -r <storageRoot> layer list-ids [ --open ] [ --closed ] \
+    [ --archived ] [ --for-object <object-id> ]
 data-vault -r <storageRoot> layer status { <ID> | top }
+data-vault -r <storageRoot> layer top
 data-vault -r <storageRoot> layer archive <ID>
-data-vault -r <storageRoot> layer reopen <ID>
+data-vault -r <storageRoot> layer reopen \
+    { <ID> | --for-object <object-id> [ --leave-unblocked ] }
 data-vault -r <storageRoot> layer close <ID>
 data-vault -r <storageRoot> layer rearchive <ID>
+
+# Item store
 data-vault -r <storageRoot> itemstore create-directory <path>
 data-vault -r <storageRoot> itemstore delete-directory <path>
 data-vault -r <storageRoot> itemstore delete-file <path>
 data-vault -r <storageRoot> itemstore copy-directory-into <source> <destination>
-data-vault -r <storageRoot> itemstore copy-file-to <source> <destination>
+data-vault -r <storageRoot> itemstore copy-file-into <source> <destination>
+data-vault -r <storageRoot> itemstore copy-file-out-of <source> <destination>
+
+# Copy batch
 data-vault -r <storageRoot> copy-batch <source> <target>
-data-vault -r <storageRoot> consistency-check new
-data-vault -r <storageRoot> consistency-check get <id>
-data-vault -r <storageRoot> object-property get { --identifier | -i } <id> [ { --version | -v } <version> ] [ <property-name> ]
-data-vault -r <storageRoot> object-property set { --identifier | -i } <id> { --version | -v } <version> <property-name> { <value> | --from-file <file> } [ --json ]
-data-vault -r <storageRoot> object-property set { --input-file | -f } <csv-file> [ --json ]
-data-vault -r <storageRoot> object-property delete { --identifier | -i } <id> { --version | -v } <version> <property-name>
+
+# Consistency check
+data-vault -r <storageRoot> consistency-check new \
+    { { -l | --layer } <ID> | -a | --check-layer-ids }
+data-vault -r <storageRoot> consistency-check get <ID>
+
+# OCFL objects
+data-vault -r <storageRoot> ocfl list-objects [ --blocked | --unblocked ] \
+    [ --ingested | --uningested ] [ { -l | --limit } <n> ] \
+    [ { -o | --offset } <n> ]
+data-vault -r <storageRoot> ocfl describe-object <object-id>
+data-vault -r <storageRoot> ocfl describe-version <object-id> \
+    [ <version> | latest ]
+data-vault -r <storageRoot> ocfl list-files <object-id> [ <version> | latest ]
+data-vault -r <storageRoot> ocfl list-extension-files <object-id>
+data-vault -r <storageRoot> ocfl get-extension-file <object-id> <path> \
+    { <destination> | - }
+data-vault -r <storageRoot> ocfl block-object [ <object-id> | - ]
+data-vault -r <storageRoot> ocfl is-object-blocked [ <object-id> | - ]
+data-vault -r <storageRoot> ocfl clear-object-block [ <object-id> | - ]
+
+# Object version properties
+data-vault -r <storageRoot> object-property get { --identifier | -i } <id> \
+    [ { --version | -v } <version> ] [ <property-name> ]
+data-vault -r <storageRoot> object-property set { --identifier | -i } <id> \
+    { --version | -v } <version> <property-name> \
+    { <value> | --from-file <file> } [ --json ]
+data-vault -r <storageRoot> object-property set { --input-file | -f } \
+    <csv-file> [ --json ]
+data-vault -r <storageRoot> object-property delete { --identifier | -i } <id> \
+    { --version | -v } <version> <property-name>
 ```
 
-While the service cannot reach the remote archive (a moratorium on network actions towards the archive, to avoid triggering its hammer
-protection), requests that need the archive are answered with `503 Service Unavailable` and a `Retry-After` header. By default the CLI then fails at
-once. With `-w`/`--wait-if-unavailable` it waits as long as the service asks and retries once; with a value, e.g. `-w 20m`, it waits at most that
+For more information on a subcommand use:
+
+```bash
+data-vault <subcommand> --help
+```
+
+### Wait if unavailable
+
+While the service cannot reach the remote archive (a moratorium on network actions towards the archive, to avoid triggering its hammer protection), requests
+that need the archive are answered with `503 Service Unavailable` and a `Retry-After` header. By default, the CLI then fails at once. With `-w`/
+`--wait-if-unavailable` it waits as long as the service asks and retries once; with a value, e.g. `-w 20m`, it waits at most that
 long and fails at once if the service asks for a longer wait:
 
 ```bash
@@ -42,15 +94,12 @@ data-vault -r <storageRoot> --wait-if-unavailable=20m layer list-ids
 
 The option must come before the subcommand. It only has an effect on commands that send a GET request, i.e., commands that read information, except
 `itemstore copy-file-out-of`. For other commands, such as `layer reopen`, it is ignored: they always fail at once, because the service may already have
-processed part of the request.
+processed part of the request. `layer reopen --for-object` sends both: with `-w` its GET requests wait, its reopen requests do not.
+
+### Rearchiving reopened layers
 
 A reopened layer must be closed and archived again explicitly: wait until `layer status <ID>` reports that it is `OPEN`, and when the changes have been
 made, use `layer close <ID>` and then `layer rearchive <ID>`, which overwrites the existing archive. (`layer archive` refuses to overwrite an archive.) Do not
 close the top layer: no new content can be written until a new top layer is created with `layer new`.
 
-For more information on a subcommand use:
-
-```bash
-data-vault <subcommand> --help
-```
 

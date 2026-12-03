@@ -21,26 +21,58 @@ import lombok.RequiredArgsConstructor;
 import nl.knaw.dans.datavaultcli.Context;
 import nl.knaw.dans.datavaultcli.client.ApiException;
 import picocli.CommandLine.Command;
-import picocli.CommandLine.ParentCommand;
+import picocli.CommandLine.Option;
 
+import java.util.ArrayList;
 import java.util.concurrent.Callable;
 
 @Command(name = "list-ids",
          mixinStandardHelpOptions = true,
-         description = "List all layer IDs.")
+         description = {
+             "List layer IDs, in ascending order, as a JSON array.",
+             "Without options, all layers are listed. The state options can be combined: a layer is listed if it is in any of the given states. The state is "
+                 + "determined without contacting the remote archive. With --for-object, only the layers that contain anything of the object are listed, e.g., "
+                 + "to see which layers a purge of the object will change. Combined with state options, both conditions apply; for example, "
+                 + "'--for-object ID --archived' lists the layers of the object that still have to be recalled." })
 @RequiredArgsConstructor
 public class LayerGetIds implements Callable<Integer> {
     private final Context context;
 
+    @Option(names = "--open", description = "List the OPEN layers.")
+    private boolean open;
+
+    @Option(names = "--closed", description = "List the CLOSED layers.")
+    private boolean closed;
+
+    @Option(names = "--archived", description = "List the ARCHIVED layers.")
+    private boolean archived;
+
+    @Option(names = "--for-object", paramLabel = "OBJECT-ID", description = "Only list the layers that contain anything of this OCFL object.")
+    private String objectId;
+
     @Override
     public Integer call() {
         try {
-            ObjectMapper mapper = new ObjectMapper();
-            var ids = context.getApi().layersIdsGet();
-            System.out.println(mapper.writerWithDefaultPrettyPrinter().writeValueAsString(ids));
+            var states = new ArrayList<String>();
+            if (open) {
+                states.add("OPEN");
+            }
+            if (closed) {
+                states.add("CLOSED");
+            }
+            if (archived) {
+                states.add("ARCHIVED");
+            }
+            var path = objectId == null ? null : ObjectLayers.getRootPath(context, objectId);
+            var ids = context.getApi().layersIdsGet(states.isEmpty() ? null : states, path);
+            System.out.println(new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(ids));
             return 0;
         }
-        catch (ApiException | JsonProcessingException e) {
+        catch (ApiException e) {
+            System.err.println("Error: " + ApiErrors.describe(e));
+            return 1;
+        }
+        catch (JsonProcessingException | IllegalArgumentException | IllegalStateException e) {
             System.err.println("Error: " + e.getMessage());
             return 1;
         }
