@@ -89,8 +89,10 @@ class OcflObjectCommandsTest {
         for (int i = 0; i < blockedOptions.length; i++) {
             for (int j = 0; j < ingestedOptions.length; j++) {
                 var args = new ArrayList<String>();
-                if (blockedOptions[i] != null) args.add(blockedOptions[i]);
-                if (ingestedOptions[j] != null) args.add(ingestedOptions[j]);
+                if (blockedOptions[i] != null)
+                    args.add(blockedOptions[i]);
+                if (ingestedOptions[j] != null)
+                    args.add(ingestedOptions[j]);
                 assertThat(new CommandLine(new OcflListObjects(context)).execute(args.toArray(new String[0]))).isZero();
                 verify(api).ocflObjectsGet(100, 0, blockedValues[i], ingestedValues[j]);
             }
@@ -121,6 +123,24 @@ class OcflObjectCommandsTest {
         assertThat(errors.toString()).isEqualTo("Object is unblocked: id2\nObject is unblocked: id4\n");
         verify(api).ocflObjectsIdBlockedDelete("id2");
         verify(api).ocflObjectsIdBlockedDelete("id4");
+    }
+
+    @Test
+    void block_object_blocks_and_reports_on_stderr() throws Exception {
+        assertThat(new CommandLine(new OcflBlockObject(context)).execute("id1")).isZero();
+        System.setIn(new ByteArrayInputStream("id2\n".getBytes(StandardCharsets.UTF_8)));
+        assertThat(new CommandLine(new OcflBlockObject(context)).execute()).isZero();
+        assertThat(output.toString()).isEmpty();
+        assertThat(errors.toString()).isEqualTo("Object is blocked: id1\nObject is blocked: id2\n");
+        verify(api).ocflObjectsIdBlockedPut("id1");
+        verify(api).ocflObjectsIdBlockedPut("id2");
+    }
+
+    @Test
+    void block_object_failure_goes_to_stderr_and_returns_nonzero() throws Exception {
+        doThrow(new ApiException(404, "Not Found")).when(api).ocflObjectsIdBlockedPut("missing");
+        assertThat(new CommandLine(new OcflBlockObject(context)).execute("missing")).isEqualTo(1);
+        assertThat(errors.toString()).contains("Not Found").doesNotContain("Object is blocked");
     }
 
     @Test

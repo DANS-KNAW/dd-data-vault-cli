@@ -52,11 +52,13 @@ import nl.knaw.dans.datavaultcli.command.LayerGetStatus;
 import nl.knaw.dans.datavaultcli.command.LayerNew;
 import nl.knaw.dans.datavaultcli.command.LayerRearchive;
 import nl.knaw.dans.datavaultcli.command.LayerReopen;
+import nl.knaw.dans.datavaultcli.command.LayerTop;
 import nl.knaw.dans.datavaultcli.command.ObjectProperty;
 import nl.knaw.dans.datavaultcli.command.ObjectPropertyDelete;
 import nl.knaw.dans.datavaultcli.command.ObjectPropertyGet;
 import nl.knaw.dans.datavaultcli.command.ObjectPropertySet;
 import nl.knaw.dans.datavaultcli.command.Ocfl;
+import nl.knaw.dans.datavaultcli.command.OcflBlockObject;
 import nl.knaw.dans.datavaultcli.command.OcflClearObjectBlock;
 import nl.knaw.dans.datavaultcli.command.OcflDescribeObject;
 import nl.knaw.dans.datavaultcli.command.OcflDescribeVersion;
@@ -125,8 +127,8 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
                 "If the service is temporarily unavailable (e.g., during a moratorium on network actions towards the remote archive), wait as long as "
                     + "the service asks and then retry once, instead of failing at once. Optionally, the maximum time to wait (e.g., 20m, 1h); if the service asks "
                     + "for a longer wait, fail at once. Must come before the subcommand. Only has an effect on commands that send a GET request, i.e., commands that "
-                    + "read information (e.g., layer status), except itemstore copy-file-out-of. It is ignored for other commands (e.g., layer reopen), which "
-                    + "always fail at once.")
+                    + "read information (e.g., layer status), except itemstore copy-file-out-of. It is ignored for other commands (e.g., layer reopen ID), which "
+                    + "always fail at once. A command that sends both, such as layer reopen --for-object, waits only for its GET requests.")
     private void setWaitIfUnavailable(String value) {
         waitIfUnavailable = true;
         if (value == null || value.isBlank()) {
@@ -248,6 +250,7 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
                 .addSubcommand(new LayerNew(this))
                 .addSubcommand(new LayerGetIds(this))
                 .addSubcommand(new LayerGetStatus(this))
+                .addSubcommand(new LayerTop(this))
                 .addSubcommand(new LayerArchive(this))
                 .addSubcommand(new LayerReopen(this))
                 .addSubcommand(new LayerClose(this))
@@ -266,6 +269,7 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
             .addSubcommand(new CommandLine(new Ocfl())
                 .addSubcommand(new OcflListObjects(this))
                 .addSubcommand(new OcflIsObjectBlocked(this))
+                .addSubcommand(new OcflBlockObject(this))
                 .addSubcommand(new OcflClearObjectBlock(this))
                 .addSubcommand(new OcflDescribeObject(this))
                 .addSubcommand(new OcflDescribeVersion(this))
