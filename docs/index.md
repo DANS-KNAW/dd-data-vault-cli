@@ -61,6 +61,9 @@ data-vault -r <storageRoot> ocfl get-extension-file <object-id> <path> \
 data-vault -r <storageRoot> ocfl block-object [ <object-id> | - ]
 data-vault -r <storageRoot> ocfl is-object-blocked [ <object-id> | - ]
 data-vault -r <storageRoot> ocfl clear-object-block [ <object-id> | - ]
+data-vault -r <storageRoot> ocfl purge-object <object-id> --reason <text> \
+    [ --yes ] [ --wait ]
+data-vault -r <storageRoot> ocfl purge-status <object-id> [ --all ]
 
 # Object version properties
 data-vault -r <storageRoot> object-property get { --identifier | -i } <id> \
