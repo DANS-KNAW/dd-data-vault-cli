@@ -23,8 +23,8 @@ import java.util.List;
 
 final class PurgeMessages {
     static final String STAGE_3 =
-        "Afterwards, close and rearchive the layers to rearchive and the empty layers ('layer close ID', 'layer rearchive ID'), "
-            + "so that their archives no longer contain the object (stage 3 of the purge procedure; deleting empty layers is not supported yet).";
+        "Afterwards, close and rearchive the layers to rearchive ('layer close ID', 'layer rearchive ID'), and delete the empty layers "
+            + "('layer delete ID'), so that no archive contains the object anymore (stage 3 of the purge procedure).";
 
     private PurgeMessages() {
     }

@@ -30,6 +30,7 @@ data-vault -r <storageRoot> layer reopen \
     { <ID> | --for-object <object-id> [ --leave-unblocked ] }
 data-vault -r <storageRoot> layer close <ID>
 data-vault -r <storageRoot> layer rearchive <ID>
+data-vault -r <storageRoot> layer delete [ --yes ] <ID>
 
 # Item store
 data-vault -r <storageRoot> itemstore create-directory <path>
@@ -104,5 +105,13 @@ processed part of the request. `layer reopen --for-object` sends both: with `-w`
 A reopened layer must be closed and archived again explicitly: wait until `layer status <ID>` reports that it is `OPEN`, and when the changes have been
 made, use `layer close <ID>` and then `layer rearchive <ID>`, which overwrites the existing archive. (`layer archive` refuses to overwrite an archive.) Do not
 close the top layer: no new content can be written until a new top layer is created with `layer new`.
+
+### Deleting empty layers
+
+A layer that contains no items anymore, for example because a purge removed the only object in it, cannot be archived or rearchived: its archive would
+have no content. Delete it with `layer delete <ID>` instead, while it is `OPEN` or `CLOSED`. This deletes its archive, its staging directory and its
+records, and cannot be undone, so the command asks you to type the layer ID to confirm (`--yes` skips this). The top layer, an `ARCHIVED` layer and a
+layer with items cannot be deleted. If the deletion is interrupted, run the command again. For the same reason, `layer new` is refused while the top
+layer is empty.
 
 
