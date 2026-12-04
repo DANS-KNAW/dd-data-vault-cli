@@ -67,6 +67,8 @@ import nl.knaw.dans.datavaultcli.command.OcflIsObjectBlocked;
 import nl.knaw.dans.datavaultcli.command.OcflListExtensionFiles;
 import nl.knaw.dans.datavaultcli.command.OcflListFiles;
 import nl.knaw.dans.datavaultcli.command.OcflListObjects;
+import nl.knaw.dans.datavaultcli.command.OcflPurgeObject;
+import nl.knaw.dans.datavaultcli.command.OcflPurgeStatus;
 import nl.knaw.dans.datavaultcli.config.DataVaultConfiguration;
 import nl.knaw.dans.datavaultcli.config.ImportAreaConfig;
 import nl.knaw.dans.datavaultcli.config.StorageRootConfig;
@@ -275,7 +277,9 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
                 .addSubcommand(new OcflDescribeVersion(this))
                 .addSubcommand(new OcflListFiles(this))
                 .addSubcommand(new OcflListExtensionFiles(this))
-                .addSubcommand(new OcflGetExtensionFile(this)))
+                .addSubcommand(new OcflGetExtensionFile(this))
+                .addSubcommand(new OcflPurgeObject(this))
+                .addSubcommand(new OcflPurgeStatus(this)))
             .addSubcommand(new CommandLine(new ObjectProperty())
                 .addSubcommand(new ObjectPropertyGet(this))
                 .addSubcommand(new ObjectPropertySet(this))
