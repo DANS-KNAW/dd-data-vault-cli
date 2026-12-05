@@ -25,7 +25,9 @@ import java.util.concurrent.Callable;
 
 @Command(name = "archive",
          mixinStandardHelpOptions = true,
-         description = "Request archiving of a layer by id.")
+         description = {
+             "Request archiving of a CLOSED layer by id.",
+             "The top layer cannot be archived: it is archived when a new top layer is created with 'layer new'." })
 @RequiredArgsConstructor
 public class LayerArchive implements Callable<Integer> {
     private final Context context;
@@ -37,11 +39,11 @@ public class LayerArchive implements Callable<Integer> {
     public Integer call() {
         try {
             context.getApi().layersIdArchivePost(layerId);
-            System.out.println("Archive request accepted for layer id: " + layerId);
+            System.err.println("Archive request accepted for layer id: " + layerId);
             return 0;
         }
         catch (ApiException e) {
-            System.err.println("Error: " + e.getMessage());
+            System.err.println("Error: " + ApiErrors.describe(e));
             return 1;
         }
     }

@@ -103,8 +103,10 @@ processed part of the request. `layer reopen --for-object` sends both: with `-w`
 ### Rearchiving reopened layers
 
 A reopened layer must be closed and archived again explicitly: wait until `layer status <ID>` reports that it is `OPEN`, and when the changes have been
-made, use `layer close <ID>` and then `layer rearchive <ID>`, which overwrites the existing archive. (`layer archive` refuses to overwrite an archive.) Do not
-close the top layer: no new content can be written until a new top layer is created with `layer new`.
+made, use `layer close <ID>` and then `layer rearchive <ID>`, which overwrites the existing archive. (`layer archive` refuses to overwrite an archive.) The top
+layer cannot be closed, archived or rearchived: it is closed and archived when a new top layer is created with `layer new`. To archive everything, for
+example when a storage root is handed over to another organization, see
+[Closing off a storage root](https://dans-knaw.github.io/dd-data-vault/closing-off/){:target=_blank} in the documentation of the service.
 
 ### Deleting empty layers
 

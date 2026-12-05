@@ -27,7 +27,7 @@ import java.util.concurrent.Callable;
          mixinStandardHelpOptions = true,
          description = {
              "Close an OPEN layer by id, e.g., a reopened layer that is to be archived again with 'layer rearchive'.",
-             "Do not close the top layer: no new content can be written until a new top layer is created with 'layer new'." })
+             "The top layer cannot be closed: it is closed and archived when a new top layer is created with 'layer new'." })
 @RequiredArgsConstructor
 public class LayerClose implements Callable<Integer> {
     private final Context context;
