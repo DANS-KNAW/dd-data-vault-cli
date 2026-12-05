@@ -37,7 +37,7 @@
     <properties>
         <main-class>nl.knaw.dans.datavaultcli.DataVaultCli</main-class>
         <command-name>data-vault</command-name>
-        <dd-data-vault-api.version>2.8.0-SNAPSHOT</dd-data-vault-api.version>
+        <dd-data-vault-api.version>2.8.0</dd-data-vault-api.version>
         <dans-java-utils.version>5.1.0</dans-java-utils.version>
     </properties>
     <dependencies>
