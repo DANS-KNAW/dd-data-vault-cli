@@ -19,7 +19,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import nl.knaw.dans.datavaultcli.Context;
-import nl.knaw.dans.datavaultcli.api.LayerStatusDto.StatusEnum;
+import nl.knaw.dans.datavaultcli.api.LayerStatusDto.StateEnum;
 import nl.knaw.dans.datavaultcli.client.ApiClient;
 import nl.knaw.dans.datavaultcli.client.DefaultApi;
 import org.junit.jupiter.api.AfterEach;
@@ -53,17 +53,20 @@ class LayerGetStatusTest {
         server.createContext("/layers", exchange -> {
             var path = exchange.getRequestURI().getPath();
             var body = switch (path) {
-                case "/layers/1" -> "{\"layerId\":1,\"status\":\"OPEN\",\"sizeInBytes\":null}";
-                case "/layers/3" -> "{\"layerId\":3,\"status\":\"CLOSED\",\"sizeInBytes\":0}";
-                case "/layers/4" -> "{\"layerId\":4,\"status\":\"ARCHIVED\",\"sizeInBytes\":null,\"latestJob\":{\"id\":\"6f1c7c2e-0d0b-4c55-9a43-7c1f1b0b8a11\","
-                    + "\"layerId\":4,\"type\":\"REOPEN\",\"status\":\"PENDING\",\"phase\":\"RECALLING\",\"created\":\"2026-11-28T10:00:00+01:00\","
-                    + "\"recallRequested\":\"2026-11-28T10:00:05+01:00\",\"notBefore\":\"2026-11-28T10:10:05+01:00\"}}";
-                case "/layers/top" -> "{\"layerId\":2,\"status\":\"ARCHIVED\",\"sizeInBytes\":42,\"message\":\"quote: \\\" and newline: \\n\"}";
+                case "/layers/1" -> "{\"layerId\":1,\"state\":\"OPEN\",\"sizeInBytes\":null}";
+                case "/layers/3" -> "{\"layerId\":3,\"state\":\"CLOSED\",\"sizeInBytes\":0}";
+                case "/layers/4" ->
+                    "{\"layerId\":4,\"state\":\"ARCHIVED\",\"sizeInBytes\":null,\"latestJob\":{\"id\":\"6f1c7c2e-0d0b-4c55-9a43-7c1f1b0b8a11\","
+                        + "\"layerId\":4,\"type\":\"REOPEN\",\"status\":\"PENDING\",\"phase\":\"RECALLING\",\"created\":\"2026-11-28T10:00:00+01:00\","
+                        + "\"recallRequested\":\"2026-11-28T10:00:05+01:00\",\"notBefore\":\"2026-11-28T10:10:05+01:00\"}}";
+                case "/layers/top" -> "{\"layerId\":2,\"state\":\"ARCHIVED\",\"sizeInBytes\":42,\"message\":\"quote: \\\" and newline: \\n\"}";
                 default -> "not found";
             };
             var bytes = body.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
-            exchange.sendResponseHeaders(path.equals("/layers/1") || path.equals("/layers/3") || path.equals("/layers/4") || path.equals("/layers/top") ? 200 : 404, bytes.length);
+            exchange.sendResponseHeaders(
+                path.equals("/layers/1") || path.equals("/layers/3") || path.equals("/layers/4") || path.equals("/layers/top") ? 200 : 404,
+                bytes.length);
             exchange.getResponseBody().write(bytes);
             exchange.close();
         });
@@ -88,7 +91,7 @@ class LayerGetStatusTest {
     @Test
     void generated_client_deserializes_and_roundtrips_http_responses() throws Exception {
         var open = api.layersIdGet(1L);
-        assertThat(open.getStatus()).isEqualTo(StatusEnum.OPEN);
+        assertThat(open.getState()).isEqualTo(StateEnum.OPEN);
         assertThat(open.getSizeInBytes()).isNull();
         assertThat(open.getMessage()).isNull();
         var json = mapper.readTree(mapper.writeValueAsString(open));
@@ -97,11 +100,11 @@ class LayerGetStatusTest {
         assertThat(json.has("message")).isFalse();
 
         var closed = api.layersIdGet(3L);
-        assertThat(closed.getStatus()).isEqualTo(StatusEnum.CLOSED);
+        assertThat(closed.getState()).isEqualTo(StateEnum.CLOSED);
         assertThat(closed.getSizeInBytes()).isZero();
 
         var archived = api.layersTopGet();
-        assertThat(archived.getStatus()).isEqualTo(StatusEnum.ARCHIVED);
+        assertThat(archived.getState()).isEqualTo(StateEnum.ARCHIVED);
         assertThat(archived.getSizeInBytes()).isEqualTo(42L);
         assertThat(archived.getMessage()).isEqualTo("quote: \" and newline: \n");
         assertThat(mapper.readTree(mapper.writeValueAsString(archived)).get("message").asText()).isEqualTo(archived.getMessage());
@@ -117,7 +120,7 @@ class LayerGetStatusTest {
         output.reset();
         assertThat(new CommandLine(new LayerGetStatus(context)).execute("top")).isZero();
         json = mapper.readTree(output.toString());
-        assertThat(json.get("status").asText()).isEqualTo("ARCHIVED");
+        assertThat(json.get("state").asText()).isEqualTo("ARCHIVED");
         assertThat(json.get("sizeInBytes").asLong()).isEqualTo(42);
         assertThat(json.get("message").asText()).isEqualTo("quote: \" and newline: \n");
         assertThat(errors.toString()).isEmpty();

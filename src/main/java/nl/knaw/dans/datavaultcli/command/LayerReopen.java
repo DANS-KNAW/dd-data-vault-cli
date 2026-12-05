@@ -113,7 +113,7 @@ public class LayerReopen implements Callable<Integer> {
         int failed = 0;
         for (var layerId : layerIds) {
             var layer = api.layersIdGet(layerId);
-            if (layer.getStatus() == LayerStatusDto.StatusEnum.OPEN) {
+            if (layer.getState() == LayerStatusDto.StateEnum.OPEN) {
                 open++;
             }
             else {
