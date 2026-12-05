@@ -49,7 +49,12 @@ class LayerCloseAndRearchiveTest {
             request = exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath();
             switch (exchange.getRequestURI().getPath()) {
                 case "/layers/1/close" -> exchange.sendResponseHeaders(200, -1);
-                case "/layers/1/rearchive" -> exchange.sendResponseHeaders(202, -1);
+                case "/layers/1/rearchive", "/layers/1/archive" -> exchange.sendResponseHeaders(202, -1);
+                case "/layers/3/close", "/layers/3/archive", "/layers/3/rearchive" -> {
+                    var body = "Layer 3 is the top layer".getBytes(StandardCharsets.UTF_8);
+                    exchange.sendResponseHeaders(400, body.length);
+                    exchange.getResponseBody().write(body);
+                }
                 default -> {
                     var body = "refused by the service".getBytes(StandardCharsets.UTF_8);
                     exchange.sendResponseHeaders(409, body.length);
@@ -100,6 +105,28 @@ class LayerCloseAndRearchiveTest {
         assertThat(new CommandLine(new LayerRearchive(context)).execute("2")).isEqualTo(1);
 
         assertThat(errors.toString()).contains("Error: HTTP 409: refused by the service");
+        assertThat(output.toString()).isEmpty();
+    }
+
+    @Test
+    void archive_posts_the_request_and_confirms_on_stderr() {
+        assertThat(new CommandLine(new LayerArchive(context)).execute("1")).isZero();
+
+        assertThat(request).isEqualTo("POST /layers/1/archive");
+        assertThat(errors.toString()).contains("Archive request accepted for layer id: 1");
+        assertThat(output.toString()).isEmpty();
+    }
+
+    @Test
+    void refusals_for_the_top_layer_show_the_reason_given_by_the_service() {
+        assertThat(new CommandLine(new LayerClose(context)).execute("3")).isEqualTo(1);
+        assertThat(new CommandLine(new LayerArchive(context)).execute("3")).isEqualTo(1);
+        assertThat(new CommandLine(new LayerRearchive(context)).execute("3")).isEqualTo(1);
+
+        assertThat(errors.toString().lines()).containsExactly(
+            "Error: HTTP 400: Layer 3 is the top layer",
+            "Error: HTTP 400: Layer 3 is the top layer",
+            "Error: HTTP 400: Layer 3 is the top layer");
         assertThat(output.toString()).isEmpty();
     }
 }

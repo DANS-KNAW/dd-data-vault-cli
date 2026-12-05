@@ -27,7 +27,8 @@ import java.util.concurrent.Callable;
          mixinStandardHelpOptions = true,
          description = {
              "Request archiving of a CLOSED layer by id, overwriting its existing archive, e.g., after reopening it.",
-             "Archiving is done asynchronously. Use 'layer status ID' to follow the job (latestJob)." })
+             "Archiving is done asynchronously. Use 'layer status ID' to follow the job (latestJob).",
+             "The top layer cannot be rearchived: it is archived when a new top layer is created with 'layer new'." })
 @RequiredArgsConstructor
 public class LayerRearchive implements Callable<Integer> {
     private final Context context;
