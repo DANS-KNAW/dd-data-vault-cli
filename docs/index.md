@@ -22,7 +22,7 @@ data-vault -r <storageRoot> import cleanup
 # Layers
 data-vault -r <storageRoot> layer new
 data-vault -r <storageRoot> layer list-ids [ --open ] [ --closed ] \
-    [ --archived ] [ --for-object <object-id> ]
+    [ --archived ] [ --for-object <object-id> ] [ --top | --exclude-top ]
 data-vault -r <storageRoot> layer status { <ID> | top }
 data-vault -r <storageRoot> layer top
 data-vault -r <storageRoot> layer archive <ID>

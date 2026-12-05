@@ -23,7 +23,7 @@ Both commands output all job attributes by default. Use `--short` for objects co
 
 ### Layers
 
-`data-vault -r ROOT layer list-ids` prints the ids of the layers as a JSON array, in ascending order. `--open`, `--closed` and `--archived` select layers in that state; they can be combined, and a layer is then listed if it is in any of the given states. The state is determined without contacting the remote archive. `--for-object ID` selects the layers that contain anything of the OCFL object `ID`; combined with state options, both conditions apply. For example, `layer list-ids --for-object ID --archived` lists the layers of the object that would still have to be recalled from tape.
+`data-vault -r ROOT layer list-ids` prints the ids of the layers as a JSON array, in ascending order. `--open`, `--closed` and `--archived` select layers in that state; they can be combined, and a layer is then listed if it is in any of the given states. The state is determined without contacting the remote archive. `--for-object ID` selects the layers that contain anything of the OCFL object `ID`; combined with state options, both conditions apply. For example, `layer list-ids --for-object ID --archived` lists the layers of the object that would still have to be recalled from tape. `--top` selects only the top layer and `--exclude-top` all layers but the top layer; they cannot be combined with each other, but can be combined with the other options. For example, `layer list-ids --open --exclude-top` lists the reopened layers.
 
 `data-vault -r ROOT layer top` prints the id of the top layer, and nothing else, for use in scripts. `layer status top` prints its complete status.
 

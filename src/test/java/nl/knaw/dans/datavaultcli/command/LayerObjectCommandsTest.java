@@ -166,6 +166,54 @@ class LayerObjectCommandsTest {
     // top
 
     @Test
+    void list_ids_with_top_lists_only_the_top_layer() throws Exception {
+        when(api.layersIdsGet(null, null)).thenReturn(List.of(1L, 2L, 3L));
+        when(api.layersTopGet()).thenReturn(layer(3L, StatusEnum.OPEN));
+
+        assertThat(new CommandLine(new LayerGetIds(context)).execute("--top")).isZero();
+
+        assertThat(new ObjectMapper().readTree(output.toString()).toString()).isEqualTo("[3]");
+    }
+
+    @Test
+    void list_ids_with_exclude_top_lists_all_layers_but_the_top_layer() throws Exception {
+        when(api.layersIdsGet(List.of("OPEN"), null)).thenReturn(List.of(1L, 3L));
+        when(api.layersTopGet()).thenReturn(layer(3L, StatusEnum.OPEN));
+
+        assertThat(new CommandLine(new LayerGetIds(context)).execute("--open", "--exclude-top")).isZero();
+
+        assertThat(new ObjectMapper().readTree(output.toString()).toString()).isEqualTo("[1]");
+    }
+
+    @Test
+    void list_ids_with_top_gives_an_empty_list_if_the_top_layer_does_not_match_the_other_options() throws Exception {
+        when(api.layersIdsGet(List.of("ARCHIVED"), null)).thenReturn(List.of(1L, 2L));
+        when(api.layersTopGet()).thenReturn(layer(3L, StatusEnum.OPEN));
+
+        assertThat(new CommandLine(new LayerGetIds(context)).execute("--archived", "--top")).isZero();
+
+        assertThat(new ObjectMapper().readTree(output.toString()).toString()).isEqualTo("[]");
+    }
+
+    @Test
+    void list_ids_without_top_options_does_not_look_up_the_top_layer() throws Exception {
+        when(api.layersIdsGet(null, null)).thenReturn(List.of(1L, 2L));
+
+        assertThat(new CommandLine(new LayerGetIds(context)).execute()).isZero();
+
+        verify(api, never()).layersTopGet();
+    }
+
+    @Test
+    void list_ids_refuses_top_together_with_exclude_top() {
+        assertThat(new CommandLine(new LayerGetIds(context)).execute("--top", "--exclude-top")).isNotZero();
+
+        assertThat(errors.toString()).contains("mutually exclusive");
+        assertThat(output.toString()).isEmpty();
+        verifyNoInteractions(api);
+    }
+
+    @Test
     void top_prints_only_the_id_of_the_top_layer() throws Exception {
         when(api.layersTopGet()).thenReturn(layer(1764756000000L, StatusEnum.OPEN));
 
