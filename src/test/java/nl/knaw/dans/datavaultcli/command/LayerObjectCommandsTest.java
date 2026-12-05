@@ -20,7 +20,7 @@ import com.sun.net.httpserver.HttpServer;
 import nl.knaw.dans.datavaultcli.Context;
 import nl.knaw.dans.datavaultcli.api.LayerJobDto;
 import nl.knaw.dans.datavaultcli.api.LayerStatusDto;
-import nl.knaw.dans.datavaultcli.api.LayerStatusDto.StatusEnum;
+import nl.knaw.dans.datavaultcli.api.LayerStatusDto.StateEnum;
 import nl.knaw.dans.datavaultcli.api.OcflObjectDetailsDto;
 import nl.knaw.dans.datavaultcli.client.ApiClient;
 import nl.knaw.dans.datavaultcli.client.ApiException;
@@ -74,8 +74,8 @@ class LayerObjectCommandsTest {
         System.setErr(err);
     }
 
-    private static LayerStatusDto layer(long id, StatusEnum status) {
-        return new LayerStatusDto().layerId(id).status(status).sizeInBytes(status == StatusEnum.ARCHIVED ? null : 10L);
+    private static LayerStatusDto layer(long id, StateEnum state) {
+        return new LayerStatusDto().layerId(id).state(state).sizeInBytes(state == StateEnum.ARCHIVED ? null : 10L);
     }
 
     private static LayerJobDto reopenJob(long layerId) {
@@ -168,7 +168,7 @@ class LayerObjectCommandsTest {
     @Test
     void list_ids_with_top_lists_only_the_top_layer() throws Exception {
         when(api.layersIdsGet(null, null)).thenReturn(List.of(1L, 2L, 3L));
-        when(api.layersTopGet()).thenReturn(layer(3L, StatusEnum.OPEN));
+        when(api.layersTopGet()).thenReturn(layer(3L, StateEnum.OPEN));
 
         assertThat(new CommandLine(new LayerGetIds(context)).execute("--top")).isZero();
 
@@ -178,7 +178,7 @@ class LayerObjectCommandsTest {
     @Test
     void list_ids_with_exclude_top_lists_all_layers_but_the_top_layer() throws Exception {
         when(api.layersIdsGet(List.of("OPEN"), null)).thenReturn(List.of(1L, 3L));
-        when(api.layersTopGet()).thenReturn(layer(3L, StatusEnum.OPEN));
+        when(api.layersTopGet()).thenReturn(layer(3L, StateEnum.OPEN));
 
         assertThat(new CommandLine(new LayerGetIds(context)).execute("--open", "--exclude-top")).isZero();
 
@@ -188,7 +188,7 @@ class LayerObjectCommandsTest {
     @Test
     void list_ids_with_top_gives_an_empty_list_if_the_top_layer_does_not_match_the_other_options() throws Exception {
         when(api.layersIdsGet(List.of("ARCHIVED"), null)).thenReturn(List.of(1L, 2L));
-        when(api.layersTopGet()).thenReturn(layer(3L, StatusEnum.OPEN));
+        when(api.layersTopGet()).thenReturn(layer(3L, StateEnum.OPEN));
 
         assertThat(new CommandLine(new LayerGetIds(context)).execute("--archived", "--top")).isZero();
 
@@ -215,7 +215,7 @@ class LayerObjectCommandsTest {
 
     @Test
     void top_prints_only_the_id_of_the_top_layer() throws Exception {
-        when(api.layersTopGet()).thenReturn(layer(1764756000000L, StatusEnum.OPEN));
+        when(api.layersTopGet()).thenReturn(layer(1764756000000L, StateEnum.OPEN));
 
         assertThat(new CommandLine(new LayerTop(context)).execute()).isZero();
 
@@ -227,9 +227,9 @@ class LayerObjectCommandsTest {
     @Test
     void reopen_for_object_blocks_the_object_and_requests_reopening_of_the_layers_that_are_not_open() throws Exception {
         when(api.layersIdsGet(null, ROOT_PATH)).thenReturn(List.of(1L, 2L, 3L));
-        when(api.layersIdGet(1L)).thenReturn(layer(1L, StatusEnum.ARCHIVED));
-        when(api.layersIdGet(2L)).thenReturn(layer(2L, StatusEnum.CLOSED));
-        when(api.layersIdGet(3L)).thenReturn(layer(3L, StatusEnum.OPEN));
+        when(api.layersIdGet(1L)).thenReturn(layer(1L, StateEnum.ARCHIVED));
+        when(api.layersIdGet(2L)).thenReturn(layer(2L, StateEnum.CLOSED));
+        when(api.layersIdGet(3L)).thenReturn(layer(3L, StateEnum.OPEN));
         when(api.layersIdReopenPost(1L)).thenReturn(reopenJob(1L));
         when(api.layersIdReopenPost(2L)).thenReturn(reopenJob(2L));
 
@@ -242,10 +242,10 @@ class LayerObjectCommandsTest {
         verify(api, never()).layersIdReopenPost(3L);
         var json = new ObjectMapper().readTree(output.toString());
         assertThat(json.size()).isEqualTo(3);
-        assertThat(json.get(0).get("status").asText()).isEqualTo("ARCHIVED");
+        assertThat(json.get(0).get("state").asText()).isEqualTo("ARCHIVED");
         assertThat(json.get(0).get("latestJob").get("type").asText()).isEqualTo("REOPEN");
         assertThat(json.get(1).get("latestJob").get("layerId").asLong()).isEqualTo(2L);
-        assertThat(json.get(2).get("status").asText()).isEqualTo("OPEN");
+        assertThat(json.get(2).get("state").asText()).isEqualTo("OPEN");
         assertThat(json.get(2).has("latestJob")).isFalse();
         assertThat(errors.toString())
             .contains("Object is blocked: " + OBJECT_ID)
@@ -257,8 +257,8 @@ class LayerObjectCommandsTest {
     @Test
     void reopen_for_object_reports_when_all_layers_are_open() throws Exception {
         when(api.layersIdsGet(null, ROOT_PATH)).thenReturn(List.of(1L, 2L));
-        when(api.layersIdGet(1L)).thenReturn(layer(1L, StatusEnum.OPEN));
-        when(api.layersIdGet(2L)).thenReturn(layer(2L, StatusEnum.OPEN));
+        when(api.layersIdGet(1L)).thenReturn(layer(1L, StateEnum.OPEN));
+        when(api.layersIdGet(2L)).thenReturn(layer(2L, StateEnum.OPEN));
 
         assertThat(new CommandLine(new LayerReopen(context)).execute("--for-object", OBJECT_ID)).isZero();
 
@@ -271,7 +271,7 @@ class LayerObjectCommandsTest {
     @Test
     void reopen_for_object_with_leave_unblocked_does_not_block_the_object() throws Exception {
         when(api.layersIdsGet(null, ROOT_PATH)).thenReturn(List.of(1L));
-        when(api.layersIdGet(1L)).thenReturn(layer(1L, StatusEnum.OPEN));
+        when(api.layersIdGet(1L)).thenReturn(layer(1L, StateEnum.OPEN));
 
         assertThat(new CommandLine(new LayerReopen(context)).execute("--for-object", OBJECT_ID, "--leave-unblocked")).isZero();
 
@@ -293,8 +293,8 @@ class LayerObjectCommandsTest {
     @Test
     void reopen_for_object_continues_after_a_failed_reopen_request_and_exits_with_1() throws Exception {
         when(api.layersIdsGet(null, ROOT_PATH)).thenReturn(List.of(1L, 2L));
-        when(api.layersIdGet(1L)).thenReturn(layer(1L, StatusEnum.CLOSED));
-        when(api.layersIdGet(2L)).thenReturn(layer(2L, StatusEnum.ARCHIVED));
+        when(api.layersIdGet(1L)).thenReturn(layer(1L, StateEnum.CLOSED));
+        when(api.layersIdGet(2L)).thenReturn(layer(2L, StateEnum.ARCHIVED));
         when(api.layersIdReopenPost(1L)).thenThrow(new ApiException("Conflict", 409, null, "Layer 1 already has an unfinished ARCHIVE job"));
         when(api.layersIdReopenPost(2L)).thenReturn(reopenJob(2L));
 

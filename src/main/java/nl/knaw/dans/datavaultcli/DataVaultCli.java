@@ -50,7 +50,7 @@ import nl.knaw.dans.datavaultcli.command.ItemstoreDeleteFile;
 import nl.knaw.dans.datavaultcli.command.LayerGetIds;
 import nl.knaw.dans.datavaultcli.command.LayerGetStatus;
 import nl.knaw.dans.datavaultcli.command.LayerNew;
-import nl.knaw.dans.datavaultcli.command.LayerDelete;
+import nl.knaw.dans.datavaultcli.command.LayerDeleteEmpty;
 import nl.knaw.dans.datavaultcli.command.LayerRearchive;
 import nl.knaw.dans.datavaultcli.command.LayerReopen;
 import nl.knaw.dans.datavaultcli.command.LayerTop;
@@ -258,7 +258,7 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
                 .addSubcommand(new LayerReopen(this))
                 .addSubcommand(new LayerClose(this))
                 .addSubcommand(new LayerRearchive(this))
-                .addSubcommand(new LayerDelete(this)))
+                .addSubcommand(new LayerDeleteEmpty(this)))
             .addSubcommand(new CommandLine(new Itemstore(this))
                 .addSubcommand(new ItemstoreCreateDirectory(this))
                 .addSubcommand(new ItemstoreDeleteDirectory(this))

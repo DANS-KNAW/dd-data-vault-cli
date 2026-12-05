@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class LayerDeleteTest {
+class LayerDeleteEmptyTest {
     private final PrintStream out = System.out;
     private final PrintStream err = System.err;
     private final InputStream in = System.in;
@@ -83,7 +83,7 @@ class LayerDeleteTest {
     void delete_sends_the_request_after_the_layer_id_is_typed() {
         System.setIn(new ByteArrayInputStream("1\n".getBytes(StandardCharsets.UTF_8)));
 
-        assertThat(new CommandLine(new LayerDelete(context)).execute("1")).isZero();
+        assertThat(new CommandLine(new LayerDeleteEmpty(context)).execute("1")).isZero();
 
         assertThat(request).isEqualTo("DELETE /layers/1");
         assertThat(errors.toString()).contains("Type the layer ID to confirm").contains("Deleted layer with id: 1");
@@ -94,7 +94,7 @@ class LayerDeleteTest {
     void delete_does_nothing_if_not_confirmed() {
         System.setIn(new ByteArrayInputStream("2\n".getBytes(StandardCharsets.UTF_8)));
 
-        assertThat(new CommandLine(new LayerDelete(context)).execute("1")).isEqualTo(1);
+        assertThat(new CommandLine(new LayerDeleteEmpty(context)).execute("1")).isEqualTo(1);
 
         assertThat(request).isNull();
         assertThat(errors.toString()).contains("Not confirmed; nothing done.");
@@ -102,7 +102,7 @@ class LayerDeleteTest {
 
     @Test
     void delete_with_yes_does_not_ask_and_reports_a_refusal_on_stderr() {
-        assertThat(new CommandLine(new LayerDelete(context)).execute("--yes", "2")).isEqualTo(1);
+        assertThat(new CommandLine(new LayerDeleteEmpty(context)).execute("--yes", "2")).isEqualTo(1);
 
         assertThat(request).isEqualTo("DELETE /layers/2");
         assertThat(errors.toString()).doesNotContain("confirm").contains("Error: HTTP 400: Layer 2 is not empty");

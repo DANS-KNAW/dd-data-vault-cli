@@ -28,13 +28,13 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Callable;
 
-@Command(name = "delete",
+@Command(name = "delete-empty",
          mixinStandardHelpOptions = true,
          description = {
              "Delete a layer that contains no items, e.g., because a purge has emptied it: its archive, its staging directory and its records.",
              "This cannot be undone. Only an OPEN or CLOSED layer that is not the top layer can be deleted. If the deletion is interrupted, run the command again." })
 @RequiredArgsConstructor
-public class LayerDelete implements Callable<Integer> {
+public class LayerDeleteEmpty implements Callable<Integer> {
     private final Context context;
 
     @Parameters(index = "0", paramLabel = "ID", description = "Layer id (long)")
@@ -50,7 +50,7 @@ public class LayerDelete implements Callable<Integer> {
                 System.err.println("Not confirmed; nothing done.");
                 return 1;
             }
-            context.getApi().layersIdDelete(layerId);
+            context.getApi().layersIdDeleteEmpty(layerId);
             System.err.println("Deleted layer with id: " + layerId);
             return 0;
         }
