@@ -65,6 +65,12 @@ data-vault -r <storageRoot> ocfl clear-object-block [ <object-id> | - ]
 data-vault -r <storageRoot> ocfl purge-object <object-id> --reason <text> \
     [ --yes ] [ --wait ]
 data-vault -r <storageRoot> ocfl purge-status <object-id> [ --all ]
+data-vault -r <storageRoot> ocfl export [ --up-to-layer <ID> ] \
+    { <object-id>... | --from-file { <file> | - } | --all }
+data-vault -r <storageRoot> ocfl export list [ --full ]
+data-vault -r <storageRoot> ocfl export status <job-id>
+data-vault -r <storageRoot> ocfl export cancel <job-id>
+data-vault -r <storageRoot> ocfl export delete <job-id>
 
 # Object version properties
 data-vault -r <storageRoot> object-property get { --identifier | -i } <id> \
@@ -116,4 +122,26 @@ records, and cannot be undone, so the command asks you to type the layer ID to c
 layer with items cannot be deleted. If the deletion is interrupted, run the command again. For the same reason, `layer new` is refused while the top
 layer is empty.
 
+### Exporting OCFL objects
 
+`ocfl export` writes an OCFL storage root with the requested objects (or all objects, with `--all`) to the export directory of the service, so that it
+can be validated by an independent tool, such as `ocfl-validate` or `rocfl validate`. Exporting must be enabled in the configuration of the service. The
+command creates an export job and prints it, with the path of the storage root on the server; follow the job with `ocfl export status <job-id>`. The job
+recalls archives from tape if needed, so it can take hours or days. When it is `DONE`, validate the storage root on the server, and then remove it with
+`ocfl export delete <job-id>`.
+
+The export shows the objects as they were up to and including one layer: newer layers are ignored. By default this is the newest layer below the top
+layer, so that the export only contains archived content. To include the latest changes, first create a new top layer with `layer new` and wait until
+the previous top layer is `ARCHIVED` (`layer status <ID>`). To export an older state, pass `--up-to-layer <ID>`. Layer IDs are the times at which the
+layers were created, in milliseconds since the epoch, so the layer that was current at a given moment is the newest layer whose ID is below that moment:
+
+```bash
+data-vault -r <storageRoot> layer list-ids --archived
+date -d '2026-12-01 00:00' +%s000
+```
+
+The job and `ocfl export status` report which requested objects have changes in newer layers, i.e. whose current state is not the exported one.
+
+Only one export job can be unfinished at a time. An export is refused while a reopen job is pending or running, or while a layer up to and including the
+chosen layer is not `ARCHIVED`; while the export is unfinished, `layer reopen` is refused. `ocfl export cancel <job-id>` stops a job and deletes its
+directory.
