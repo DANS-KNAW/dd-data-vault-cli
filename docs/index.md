@@ -125,10 +125,12 @@ layer is empty.
 ### Exporting OCFL objects
 
 `ocfl export` writes an OCFL storage root with the requested objects (or all objects, with `--all`) to the export directory of the service, so that it
-can be validated by an independent tool, such as `ocfl-validate` or `rocfl validate`. Exporting must be enabled in the configuration of the service. The
-command creates an export job and prints it, with the path of the storage root on the server; follow the job with `ocfl export status <job-id>`. The job
-recalls archives from tape if needed, so it can take hours or days. When it is `DONE`, validate the storage root on the server, and then remove it with
-`ocfl export delete <job-id>`.
+can be validated by an independent tool, such as `ocfl-validate.py` (from ocfl-py) or `rocfl validate`. Exporting must be enabled in the configuration
+of the service. The command creates an export job and prints it, with the path of the storage root on the server; follow the job with
+`ocfl export status <job-id>`. The job recalls archives from tape if needed, so it can take hours or days. When it is `DONE`, validate the storage root
+on the server, and then remove it with `ocfl export delete <job-id>`. See
+[Exporting objects for validation](https://dans-knaw.github.io/dd-data-vault/export/){:target=_blank} in the documentation of the service for the
+details: the phases of the job, the disk space it needs and what the warnings mean.
 
 The export shows the objects as they were up to and including one layer: newer layers are ignored. By default this is the newest layer below the top
 layer, so that the export only contains archived content. To include the latest changes, first create a new top layer with `layer new` and wait until

@@ -39,8 +39,8 @@ import java.util.concurrent.Callable;
 @Command(name = "export",
          mixinStandardHelpOptions = true,
          description = {
-             "Export OCFL objects to an OCFL storage root on the server, so that it can be validated by an independent tool, such as ocfl-validate or "
-                 + "rocfl. Give the object IDs, a file with object IDs, or --all. The storage root contains the objects as they were up to and including "
+             "Export OCFL objects to an OCFL storage root on the server, so that it can be validated by an independent tool, such as ocfl-validate.py "
+                 + "(from ocfl-py) or rocfl. Give the object IDs, a file with object IDs, or --all. The storage root contains the objects as they were up to and including "
                  + "one layer (by default the newest layer below the top layer); newer layers are ignored. Exporting must be enabled in the "
                  + "configuration of the service.",
              "The export is done by an export job, which recalls archives from tape if needed; this can take hours or days. The job is printed as JSON. "
