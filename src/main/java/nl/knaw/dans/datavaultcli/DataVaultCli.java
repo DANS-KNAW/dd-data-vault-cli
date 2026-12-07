@@ -63,6 +63,11 @@ import nl.knaw.dans.datavaultcli.command.OcflBlockObject;
 import nl.knaw.dans.datavaultcli.command.OcflClearObjectBlock;
 import nl.knaw.dans.datavaultcli.command.OcflDescribeObject;
 import nl.knaw.dans.datavaultcli.command.OcflDescribeVersion;
+import nl.knaw.dans.datavaultcli.command.OcflExport;
+import nl.knaw.dans.datavaultcli.command.OcflExportCancel;
+import nl.knaw.dans.datavaultcli.command.OcflExportDelete;
+import nl.knaw.dans.datavaultcli.command.OcflExportList;
+import nl.knaw.dans.datavaultcli.command.OcflExportStatus;
 import nl.knaw.dans.datavaultcli.command.OcflGetExtensionFile;
 import nl.knaw.dans.datavaultcli.command.OcflIsObjectBlocked;
 import nl.knaw.dans.datavaultcli.command.OcflListExtensionFiles;
@@ -281,7 +286,12 @@ public class DataVaultCli extends AbstractCommandLineApp<DataVaultConfiguration>
                 .addSubcommand(new OcflListExtensionFiles(this))
                 .addSubcommand(new OcflGetExtensionFile(this))
                 .addSubcommand(new OcflPurgeObject(this))
-                .addSubcommand(new OcflPurgeStatus(this)))
+                .addSubcommand(new OcflPurgeStatus(this))
+                .addSubcommand(new CommandLine(new OcflExport(this))
+                    .addSubcommand(new OcflExportList(this))
+                    .addSubcommand(new OcflExportStatus(this))
+                    .addSubcommand(new OcflExportCancel(this))
+                    .addSubcommand(new OcflExportDelete(this))))
             .addSubcommand(new CommandLine(new ObjectProperty())
                 .addSubcommand(new ObjectPropertyGet(this))
                 .addSubcommand(new ObjectPropertySet(this))
