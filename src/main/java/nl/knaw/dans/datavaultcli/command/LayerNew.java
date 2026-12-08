@@ -21,19 +21,33 @@ import lombok.RequiredArgsConstructor;
 import nl.knaw.dans.datavaultcli.Context;
 import nl.knaw.dans.datavaultcli.client.ApiException;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Option;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Callable;
 
 @Command(name = "new",
          mixinStandardHelpOptions = true,
-         description = "Create a new top layer. The old top layer will be scheduled for archiving.")
+         description = {
+             "Create a new top layer. The old top layer will be scheduled for archiving.",
+             "If the content of the old top layer is smaller than the minimal archive size of the service, its archive is padded to that size." })
 @RequiredArgsConstructor
 public class LayerNew implements Callable<Integer> {
     private final Context context;
 
+    @Option(names = "--yes", description = "Do not ask for confirmation.")
+    private boolean yes;
+
     @Override
     public Integer call() {
         try {
+            if (!yes && !confirmed()) {
+                System.err.println("Not confirmed; nothing done.");
+                return 1;
+            }
             ObjectMapper mapper = new ObjectMapper();
             var layerStatusDto = context.getApi().layersPost();
             System.err.println(mapper.writerWithDefaultPrettyPrinter().writeValueAsString(layerStatusDto));
@@ -43,6 +57,17 @@ public class LayerNew implements Callable<Integer> {
             System.err.println("Error: " + e.getMessage());
             return 1;
         }
+        catch (IOException e) {
+            System.err.println("Error: " + e.getMessage());
+            return 1;
+        }
     }
 
+    private boolean confirmed() throws IOException {
+        System.err.print("This closes the current top layer and schedules it for archiving. If its content is smaller than the minimal archive size, "
+            + "its archive is padded to that size, which takes up space in the archive. Create a new top layer? [y/N]: ");
+        System.err.flush();
+        var answer = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)).readLine();
+        return answer != null && (answer.strip().equalsIgnoreCase("y") || answer.strip().equalsIgnoreCase("yes"));
+    }
 }

@@ -20,7 +20,7 @@ data-vault -r <storageRoot> import restage-failed <selector>
 data-vault -r <storageRoot> import cleanup
 
 # Layers
-data-vault -r <storageRoot> layer new
+data-vault -r <storageRoot> layer new [ --yes ]
 data-vault -r <storageRoot> layer list-ids [ --open ] [ --closed ] \
     [ --archived ] [ --for-object <object-id> ] [ --top | --exclude-top ]
 data-vault -r <storageRoot> layer status { <ID> | top }
@@ -113,6 +113,12 @@ made, use `layer close <ID>` and then `layer rearchive <ID>`, which overwrites t
 layer cannot be closed, archived or rearchived: it is closed and archived when a new top layer is created with `layer new`. To archive everything, for
 example when a storage root is handed over to another organization, see
 [Closing off a storage root](https://dans-knaw.github.io/dd-data-vault/closing-off/){:target=_blank} in the documentation of the service.
+
+### Creating a new top layer
+
+`layer new` closes the current top layer, creates a new, empty top layer and schedules the old one for archiving. The archive of a layer whose content is
+smaller than the minimal archive size of the service is padded to that size, so creating new layers often can take up much more space in the archive than
+the content itself. Therefore, the command asks for confirmation (`--yes` skips this).
 
 ### Deleting empty layers
 
