@@ -90,6 +90,18 @@ For more information on a subcommand use:
 data-vault <subcommand> --help
 ```
 
+### Command line completion
+
+`data-vault generate-completion` prints a bash completion script for the CLI. Besides the commands and options, it completes the value of `-r`/
+`--storage-root` with the names of the storage roots in the configuration file of the user who runs it. These names are fixed in the script, so after
+adding or removing a storage root, generate and install the script again, e.g.:
+
+```bash
+data-vault generate-completion > /etc/bash_completion.d/data-vault-completion.sh
+```
+
+`data-vault --help` also lists the configured storage roots.
+
 ### Wait if unavailable
 
 While the service cannot reach the remote archive (a moratorium on network actions towards the archive, to avoid triggering its hammer protection), requests
