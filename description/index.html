@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Description - dd-data-vault-cli</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Description";
+        var mkdocs_page_input_path = "description.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> dd-data-vault-cli
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption"><span class="caption-text">Manual</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="..">Introduction</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Description</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#import-jobs">Import jobs</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#ocfl-objects">OCFL objects</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#layers">Layers</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#reopening-the-layers-of-an-object">Reopening the layers of an object</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#purging-an-object">Purging an object</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#restaging-failed-imports">Restaging failed imports</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#object-version-properties">Object version properties</a>
+    </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../installation/">Installation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../context/">Context</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Development</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../dev/">Overview</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">dd-data-vault-cli</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Manual</li>
+      <li class="breadcrumb-item active">Description</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/DANS-KNAW/dd-data-vault-cli/edit/master/docs/description.md">Edit on DANS-KNAW/dd-data-vault-cli</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="description">Description<a class="headerlink" href="#description" title="Permanent link">&para;</a></h1>
+<p>This package provides the <code>data-vault</code> command, to interact with the <code>dd-data-vault</code> service via its <a href="https://dans-knaw.github.io/dd-data-vault/swagger-ui/" target="_blank">REST API</a>.</p>
+<h3 id="import-jobs">Import jobs<a class="headerlink" href="#import-jobs" title="Permanent link">&para;</a></h3>
+<p><code>data-vault -r ROOT import list</code> returns a JSON array of import jobs. Combine <code>--pending</code>, <code>--running</code>, <code>--success</code>, and <code>--failed</code> to select statuses; without flags all statuses are included. Use a positive <code>--limit</code> and optionally a nonnegative <code>--offset</code> to select a page; offset requires limit and defaults to zero. Results are ordered by creation time and job ID.</p>
+<p><code>data-vault -r ROOT import find-by-batch BATCH</code> finds jobs for the exact batch path. The path may be relative to the server's configured <code>dataVault.ingest.inbox</code> or absolute within that inbox; paths outside it are rejected. Path normalization is lexical and does not resolve symlinks.</p>
+<p>Both commands output all job attributes by default. Use <code>--short</code> for objects containing only <code>uuid</code>, <code>batch</code>, and <code>status</code>. Empty results are <code>[]</code>; errors go to standard error and return a nonzero exit status.</p>
+<h3 id="ocfl-objects">OCFL objects<a class="headerlink" href="#ocfl-objects" title="Permanent link">&para;</a></h3>
+<p><code>data-vault -r ROOT ocfl list-objects</code> returns a JSON array of object IDs, fetching every page by default. By default it includes both blocked and unblocked, and both ingested and uningested objects. Use <code>--blocked</code> or <code>--unblocked</code> to filter by block status, and independently use <code>--ingested</code> or <code>--uningested</code> to filter by ingestion status. The options within each pair are mutually exclusive. Supplying <code>--limit</code> or <code>--offset</code> returns only one page; the defaults are 100 and 0 respectively.</p>
+<p><code>data-vault -r ROOT ocfl block-object ID</code> blocks the object, so that the import of new versions of it is refused until the block is cleared, and writes <code>Object is blocked: ID</code> to standard error. Blocking an object that is already blocked succeeds as well. An object must be blocked before it can be purged.</p>
+<p><code>data-vault -r ROOT ocfl is-object-blocked ID</code> prints the blocked status as a JSON boolean on standard output. <code>data-vault -r ROOT ocfl clear-object-block ID</code> clears the block and writes <code>Object is unblocked: ID</code> to standard error, with no standard output. Either command accepts <code>-</code> or an omitted ID to read one ID from standard input. Errors are written to standard error and return a nonzero exit status.</p>
+<h3 id="layers">Layers<a class="headerlink" href="#layers" title="Permanent link">&para;</a></h3>
+<p><code>data-vault -r ROOT layer list-ids</code> prints the ids of the layers as a JSON array, in ascending order. <code>--open</code>, <code>--closed</code> and <code>--archived</code> select layers in that state; they can be combined, and a layer is then listed if it is in any of the given states. The state is determined without contacting the remote archive. <code>--for-object ID</code> selects the layers that contain anything of the OCFL object <code>ID</code>; combined with state options, both conditions apply. For example, <code>layer list-ids --for-object ID --archived</code> lists the layers of the object that would still have to be recalled from tape. <code>--top</code> selects only the top layer and <code>--exclude-top</code> all layers but the top layer; they cannot be combined with each other, but can be combined with the other options. For example, <code>layer list-ids --open --exclude-top</code> lists the reopened layers.</p>
+<p><code>data-vault -r ROOT layer top</code> prints the id of the top layer, and nothing else, for use in scripts. <code>layer status top</code> prints its complete status.</p>
+<h3 id="reopening-the-layers-of-an-object">Reopening the layers of an object<a class="headerlink" href="#reopening-the-layers-of-an-object" title="Permanent link">&para;</a></h3>
+<p>Purging an object from the vault starts by reopening every layer that contains anything of it. The whole procedure, with its three stages, is described in <a href="https://dans-knaw.github.io/dd-data-vault/purge/">Purging objects</a> in the documentation of the service; this section and the next describe the commands. <code>data-vault -r ROOT layer reopen --for-object ID</code>:</p>
+<ol>
+<li>blocks the object, so that no new versions of it are imported until the purge (with <code>--leave-unblocked</code>, it does not; the object must then be blocked with <code>ocfl block-object</code> before the purge);</li>
+<li>finds the layers that contain anything of the object, and requests reopening of each one that is not <code>OPEN</code>;</li>
+<li>prints the layers as a JSON array of layer statuses on standard output, each with its reopen job as <code>latestJob</code> if one was requested, and a summary on standard error. If reopening was requested for any layer, the summary reminds you that each reopened layer needs disk space on the server, for the downloaded archive (<code>localTransferRoot</code>) and the unpacked layer (<code>stagingRoot</code>), until it is closed and rearchived.</li>
+</ol>
+<p>Check the free disk space on the server before you start: <code>layer list-ids --for-object ID --archived</code> shows how many layers will have to be downloaded and unpacked. Reopening an archived layer can take hours, because the archive may have to be recalled from tape. Repeat the command to follow the progress: a repeated request returns the unfinished reopen job, so nothing is requested twice. For a layer whose reopen job has failed (see its <code>latestJob</code>), a repeated command requests a new reopen job. When the summary reports that all layers are <code>OPEN</code>, the object can be purged (see below). The object stays blocked until it is purged or the block is cleared with <code>ocfl clear-object-block</code> (e.g., when the purge is abandoned). The reopened layers must be closed and archived again afterwards (<code>layer close ID</code>, <code>layer rearchive ID</code>), except the layers that the purge has left empty, which are deleted (<code>layer delete-empty ID</code>); see below.</p>
+<h3 id="purging-an-object">Purging an object<a class="headerlink" href="#purging-an-object" title="Permanent link">&para;</a></h3>
+<p>When all layers of the object are <code>OPEN</code> and the purge has been approved, <code>data-vault -r ROOT ocfl purge-object ID --reason TEXT</code> purges the object: it is removed from every layer of the vault and its record is removed from the bookkeeping of the vault (which also removes the block). This cannot be undone. The command asks you to confirm by typing the object ID, unless <code>--yes</code> is given. The reason is required (refer to the approval, e.g., a ticket number); it is recorded, with the date and time and the object ID, in <code>changelog.txt</code> in the root of the storage root.</p>
+<p>The purge is done by a purge job on the server, one at a time; no imports run during a purge job, and <code>layer new</code> waits until it has finished. The command prints the job as JSON on standard output. With <code>--wait</code> it waits until the job has finished, prints the finished job and exits with 0 if it succeeded and 1 if it failed. <code>data-vault -r ROOT ocfl purge-status ID</code> prints the latest purge job for the object (all jobs, newest first, with <code>--all</code>), also after the object has been purged.</p>
+<p>The request is refused, and nothing is changed, if purging is disabled in the configuration of the service (<code>dataVault.purge.enabled</code>), if the object does not exist or is not blocked, if there is an unfinished purge job for the object, or if not every layer that contains the object is <code>OPEN</code>. The job repeats these checks before it purges, so it fails without changes if, for example, a layer was closed in the meantime: do not close layers while a purge job runs. A purge job that fails halfway can be repeated with the same command. Disabling purging only stops new requests: a purge job that was already requested is still run and finished, also after a restart of the service.</p>
+<p>A finished job lists the layers from which the object was removed, other than the top layer: <code>layersToRearchive</code> still contain other items and must be closed and rearchived (<code>layer close ID</code>, <code>layer rearchive ID</code>); <code>emptyLayers</code> contain nothing anymore and must be deleted (<code>layer delete-empty ID</code>), which also deletes their archives; they cannot be rearchived. After the purge, an object with the same ID can be imported again; it starts at version 1.</p>
+<h3 id="restaging-failed-imports">Restaging failed imports<a class="headerlink" href="#restaging-failed-imports" title="Permanent link">&para;</a></h3>
+<p>Run <code>data-vault -r &lt;root&gt; import restage-failed &lt;selector&gt;</code> to restore failed object directories in the inbox without starting a new import job. The selector is an import job UUID or a batch path relative to or contained in the inbox. Prefix a UUID-shaped batch name with <code>./</code> to select it as a path. Missing or empty failed directories are no-ops; filesystem failures can leave a batch partially restaged. Messages and errors are written to stderr.</p>
+<h3 id="object-version-properties">Object version properties<a class="headerlink" href="#object-version-properties" title="Permanent link">&para;</a></h3>
+<p>Object version properties are modifiable attributes of an OCFL object version, as defined by the <a href="https://dans-knaw.github.io/dans-ocfl-extensions/object-version-properties/object-version-properties/" target="_blank">object-version-properties</a> extension. The
+<code>object-property</code> commands get and change them through the service, which validates every change against the property registry of the storage root before
+it is stored. The main use case is deaccessioning a dataset version.</p>
+<p><code>data-vault -r ROOT object-property get -i ID [-v VERSION] [NAME]</code> prints the value of the property as JSON on standard output. Without <code>NAME</code> it prints all
+properties of the version. <code>VERSION</code> may be given as <code>1</code> or <code>v1</code> and defaults to <code>latest</code>.</p>
+<p><code>data-vault -r ROOT object-property set -i ID -v VERSION NAME VALUE</code> adds the property or replaces its value. Use <code>--from-file FILE</code> instead of <code>VALUE</code> to
+read the value from a file; trailing whitespace, such as a final newline, is removed. A value is interpreted as follows:</p>
+<ul>
+<li>A value that starts with <code>{</code> or <code>[</code> is parsed as JSON. If it is not valid JSON, the command fails before anything is sent to the service.</li>
+<li>Any other value is taken as a string, so <code>1.0</code> is stored as the string <code>"1.0"</code>.</li>
+<li>With <code>--json</code> every value is parsed as JSON. Use this for numbers and booleans, and quote strings: <code>'"foo"'</code>.</li>
+</ul>
+<p><code>data-vault -r ROOT object-property set -f CSV_FILE</code> sets a batch of properties. The CSV file must have a header with the columns <code>OBJECT_ID</code>,
+<code>OBJECT_VERSION_NR</code>, <code>PROPERTY</code> and <code>VALUE</code>. Values are interpreted as above; <code>--from-file</code> cannot be used in this mode. Each row is set separately: a row
+that fails is reported on standard error and the remaining rows are still processed. The command returns a nonzero exit status if any row failed.</p>
+<p><code>data-vault -r ROOT object-property delete -i ID -v VERSION NAME</code> removes the property from the version.</p>
+<p>The service refuses a change if the resulting properties of the version do not conform to the property registry: an unknown property, a value of the
+wrong type, a missing required sub-property, or the removal of a required property. The reason is printed on standard error. Note that the whole version is
+checked, so a version that already lacks a required property cannot be changed until that property is set. Properties are set per version: setting a
+property on version 1 does not change later versions.</p>
+<p>Example: deaccession version 1 of a dataset, and reaccession it again.</p>
+<pre><code class="language-bash">echo '{&quot;datetime&quot;: &quot;2026-08-04T14:37:52Z&quot;, &quot;reason&quot;: &quot;Invalid dataset&quot; }' &gt; details.txt
+data-vault -r ROOT object-property set --identifier urn:nbn:nl:ui:13-xxx --version 1 deaccessioned --from-file details.txt
+data-vault -r ROOT object-property delete --identifier urn:nbn:nl:ui:13-xxx --version 1 deaccessioned
+</code></pre>
+<div class="admonition note">
+<p class="admonition-title">Values starting with <code>@</code></p>
+<p>A value that starts with <code>@</code> is taken literally: <code>@details.txt</code> sets the value to the string <code>@details.txt</code>, it does not read the file. Use
+<code>--from-file</code> to read a value from a file. (The <code>data-vault</code> command does not support picocli argument files.)</p>
+</div>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href=".." class="btn btn-neutral float-left" title="Introduction"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../installation/" class="btn btn-neutral float-right" title="Installation">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/DANS-KNAW/dd-data-vault-cli" class="fa fa-code-fork" style="color: #fcfcfc"> DANS-KNAW/dd-data-vault-cli</a>
+        </span>
+    
+    
+      <span><a href=".." style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../installation/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>
